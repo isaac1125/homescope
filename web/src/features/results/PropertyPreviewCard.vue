@@ -2,12 +2,14 @@
 import { computed, ref } from 'vue';
 import {
   LISTING_STATUS_LABELS,
+  type ListingStatus,
   type PropertyEvaluationResult,
 } from '@homescope/shared';
 import BudgetAlertBadge from '@/components/common/BudgetAlertBadge.vue';
 import EvidenceBadge from '@/components/common/EvidenceBadge.vue';
 import FieldValue from '@/components/common/FieldValue.vue';
 import ScenarioCompareCard from '@/features/cost/ScenarioCompareCard.vue';
+import { formatTaipeiDateTime } from '@/utils/datetime';
 
 const props = defineProps<{
   evaluation: PropertyEvaluationResult;
@@ -37,11 +39,38 @@ const buildingTypeLabel = computed(() => {
 
 const askingPriceDisplay = computed(() => {
   const { min, max, hasDiscrepancy } = property.value.askingPriceWan;
+  if (min === null || max === null) {
+    return '未提供';
+  }
   if (hasDiscrepancy) {
     return `${min.toLocaleString()}–${max.toLocaleString()} 萬（多平台價差）`;
   }
   return `${min.toLocaleString()} 萬`;
 });
+
+function listingStatusBadgeClass(status: ListingStatus): string {
+  switch (status) {
+    case 'active_confirmed':
+      return 'bg-success-subtle text-success-emphasis border-success-subtle';
+    case 'search_visible_unverified':
+    case 'listed_in_search_unverified':
+      return 'bg-info-subtle text-info-emphasis border-info-subtle';
+    case 'delisted':
+    case 'link_broken':
+    case 'page_invalid':
+      return 'bg-danger-subtle text-danger-emphasis border-danger-subtle';
+    default:
+      return 'bg-warning-subtle text-warning-emphasis border-warning-subtle';
+  }
+}
+
+const fetchedAtDisplay = computed(() =>
+  formatTaipeiDateTime(property.value.lastFetchedAt),
+);
+
+const canCustomizeCost = computed(
+  () => props.evaluation.scenarios.conservative.breakdown !== null,
+);
 </script>
 
 <template>
@@ -52,10 +81,22 @@ const askingPriceDisplay = computed(() => {
     <!-- 頂部標籤列 -->
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
       <div class="d-flex flex-wrap align-items-center gap-1">
-        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">
+        <span
+          v-if="property.isMockFixture"
+          class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle"
+        >
           {{ property.fixtureScenarioTag }}
         </span>
-        <span class="badge bg-light text-secondary border">
+        <span
+          v-else
+          class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle"
+        >
+          {{ property.sourcesSummary[0]?.platformLabel ?? '公開房源' }}
+        </span>
+        <span
+          class="badge border"
+          :class="listingStatusBadgeClass(property.listingStatus)"
+        >
           {{ LISTING_STATUS_LABELS[property.listingStatus] }}
         </span>
         <span
@@ -88,7 +129,10 @@ const askingPriceDisplay = computed(() => {
             <FieldValue :value="property.city" />
             <FieldValue :value="property.district" />
             <span v-if="property.addressText">・{{ property.addressText }}</span>
-            <span v-else class="ms-1 text-secondary">（地址僅揭露行政區）</span>
+            <span v-else-if="property.district" class="ms-1 text-secondary">（地址僅揭露行政區）</span>
+          </span>
+          <span v-if="!property.isMockFixture" class="text-secondary">
+            · 取得時間：{{ fetchedAtDisplay }}
           </span>
         </div>
       </div>
@@ -174,22 +218,26 @@ const askingPriceDisplay = computed(() => {
       </div>
       <div class="col-6 col-sm-4 col-md-2">
         <div class="p-2 rounded-2 bg-light border h-100">
-          <div class="text-secondary" style="font-size: 0.72rem">電梯／管理費</div>
+          <div class="text-secondary" style="font-size: 0.72rem">電梯／車位</div>
           <div>
             <FieldValue :value="property.hasElevator" true-text="有電梯" false-text="無電梯" />
             <span class="text-secondary mx-1">·</span>
-            <FieldValue
-              :value="property.managementFeeMonthly"
-              suffix="元"
-            />
+            <FieldValue :value="property.parking.rawText" />
           </div>
         </div>
       </div>
       <div class="col-6 col-sm-4 col-md-2">
         <div class="p-2 rounded-2 bg-light border h-100">
-          <div class="text-secondary" style="font-size: 0.72rem">通勤估算</div>
+          <div class="text-secondary" style="font-size: 0.72rem">
+            {{ property.isMockFixture ? '通勤估算' : '刊登／更新日' }}
+          </div>
           <div>
-            <FieldValue :value="property.commuteSummary.estimatedMinutes" suffix="分" />
+            <FieldValue
+              v-if="property.isMockFixture"
+              :value="property.commuteSummary.estimatedMinutes"
+              suffix="分"
+            />
+            <FieldValue v-else :value="property.publishedAt" />
           </div>
         </div>
       </div>
@@ -210,6 +258,8 @@ const askingPriceDisplay = computed(() => {
         <button
           type="button"
           class="btn btn-sm btn-outline-primary"
+          :disabled="!canCustomizeCost"
+          :title="canCustomizeCost ? '針對此物件覆寫修繕與稅費' : '來源未提供開價，無法微調總成本'"
           @click="emit('customize-cost', property.propertyId)"
         >
           <i class="bi bi-sliders me-1"></i>微調此件成本
@@ -238,8 +288,17 @@ const askingPriceDisplay = computed(() => {
               <span class="text-secondary">{{ ev.text }}</span>
             </li>
           </ul>
+
+          <div v-if="property.transportationRaw" class="mt-2 p-2 rounded-2 bg-light border">
+            <span class="fw-semibold text-dark">交通資訊（來源原文）：</span>
+            <span class="text-secondary">{{ property.transportationRaw }}</span>
+          </div>
+
           <div class="fw-semibold text-dark mt-3 mb-1">屋況與交易風險清單</div>
-          <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+          <div v-if="property.risks.length === 0" class="text-secondary">
+            目前公開資料未載明異常風險（仍須現場看屋查證漏水、管線與產權）。
+          </div>
+          <ul v-else class="list-unstyled mb-0 d-flex flex-column gap-2">
             <li
               v-for="(risk, idx) in property.risks"
               :key="idx"
@@ -262,15 +321,32 @@ const askingPriceDisplay = computed(() => {
             <div
               v-for="src in property.sourcesSummary"
               :key="src.sourceId"
-              class="list-group-item d-flex justify-content-between align-items-center gap-2"
+              class="list-group-item d-flex justify-content-between align-items-start gap-2"
             >
-              <div>
-                <div class="fw-semibold text-dark">{{ src.platformLabel }}</div>
-                <div class="text-secondary" style="font-size: 0.78rem">
+              <div class="min-w-0">
+                <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+                  <span class="fw-semibold text-dark">{{ src.platformLabel }}</span>
+                  <span
+                    class="badge border"
+                    style="font-size: 0.68rem"
+                    :class="listingStatusBadgeClass(src.sourceListingStatus)"
+                  >
+                    {{ LISTING_STATUS_LABELS[src.sourceListingStatus] }}
+                  </span>
+                </div>
+                <div class="text-secondary text-break" style="font-size: 0.78rem">
                   {{ src.originalTitle }}
                 </div>
-                <div class="text-secondary" style="font-size: 0.72rem">
-                  開價：{{ src.askingPriceWan ? `${src.askingPriceWan} 萬` : '未提供' }}
+                <div class="text-secondary mt-1" style="font-size: 0.72rem">
+                  開價：{{ src.askingPriceWan ? `${src.askingPriceWan.toLocaleString()} 萬` : '未提供' }}
+                  · 取得：{{ formatTaipeiDateTime(src.fetchedAt) }}
+                </div>
+                <div
+                  v-if="src.statusReason"
+                  class="text-secondary mt-1"
+                  style="font-size: 0.7rem"
+                >
+                  狀態說明：{{ src.statusReason }}
                 </div>
               </div>
               <a

@@ -1,0 +1,22 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM"],
+    "noEmit": true,
+    "paths": {
+      "@homescope/shared": ["../shared/src/index.ts"],
+      "@homescope/server": ["./src/index.ts"]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.d.ts",
+    "../api/**/*.ts",
+    "../shared/src/**/*.ts"
+  ],
+  "exclude": [
+    "src/**/__tests__/**",
+    "../api/**/__tests__/**",
+    "../shared/src/**/__tests__/**"
+  ]
+}

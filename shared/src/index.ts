@@ -2,6 +2,7 @@ export * from './types/criteria';
 export * from './types/cost';
 export * from './types/property';
 export * from './types/analysis';
+export * from './types/search';
 export * from './domain/constants';
 export * from './domain/budget-status';
 export * from './domain/cost-engine';

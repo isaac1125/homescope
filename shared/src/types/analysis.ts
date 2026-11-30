@@ -27,7 +27,7 @@ export interface PropertyEvaluationResult {
   property: PropertyRecord;
   scenarios: ThreeScenariosResult;
   hardFilter: HardFilterResult;
-  primaryAlertLevel: BudgetAlertLevel;
-  primaryTotalCostWan: number;
-  primaryBudgetUsageRatio: number;
+  primaryAlertLevel: BudgetAlertLevel | null;
+  primaryTotalCostWan: number | null;
+  primaryBudgetUsageRatio: number | null;
 }

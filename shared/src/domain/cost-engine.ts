@@ -439,6 +439,10 @@ export function calculateThreeScenarios(
   };
 
   const askingPriceWan = property.askingPriceWan.primary;
+  const hasAskingPrice =
+    typeof askingPriceWan === 'number' &&
+    Number.isFinite(askingPriceWan) &&
+    askingPriceWan > 0;
   const referencePing =
     property.area.totalPing && property.area.totalPing > 0
       ? property.area.totalPing
@@ -469,32 +473,53 @@ export function calculateThreeScenarios(
   };
 
   // 1. 保守情境（接近開價）
-  const conservativePrice = roundWan(
-    askingPriceWan * mergedConfig.conservativePriceRatio,
-  );
-  const conservativeBreakdown = calculateTotalCost({
-    ...baseInput,
-    purchasePriceWan: conservativePrice,
-  });
   const conservativeRatioPct = Math.round(mergedConfig.conservativePriceRatio * 100);
-  const conservative: CostScenarioResult = {
-    key: 'conservative',
-    label: '保守情境（接近開價）',
-    shortLabel: '保守情境',
-    description: `以開價 ${askingPriceWan} 萬的 ${conservativeRatioPct}% 估算，評估最安全資金底線。`,
-    isCalculable: true,
-    uncalculableReason: null,
-    estimatedPurchasePriceWan: conservativePrice,
-    discountRatioFromAsking: mergedConfig.conservativePriceRatio,
-    assumptions: [
-      `以主要開價 ${askingPriceWan} 萬元之 ${conservativeRatioPct}%（約 ${conservativePrice} 萬元）作為保守預估成交價（開價不等於成交價）`,
-      `修繕基準採屋況等級 ${effectiveConditionGrade}、參考坪數 ${referencePing} 坪`,
-    ],
-    breakdown: conservativeBreakdown,
-    totalCostWan: conservativeBreakdown.totalCostWan,
-    budgetUsageRatio: conservativeBreakdown.budgetUsageRatio,
-    alertLevel: conservativeBreakdown.alertLevel,
-  };
+  let conservative: CostScenarioResult;
+  if (!hasAskingPrice) {
+    const reasonText =
+      '來源未提供刊登開價，依真實性原則不自行猜測或補值，無法計算保守情境總成本。';
+    conservative = {
+      key: 'conservative',
+      label: '保守情境（接近開價）',
+      shortLabel: '保守情境',
+      description: '須有公開來源之明確開價才可估算保守總成本。',
+      isCalculable: false,
+      uncalculableReason: reasonText,
+      estimatedPurchasePriceWan: null,
+      discountRatioFromAsking: null,
+      assumptions: [reasonText],
+      breakdown: null,
+      totalCostWan: null,
+      budgetUsageRatio: null,
+      alertLevel: null,
+    };
+  } else {
+    const conservativePrice = roundWan(
+      askingPriceWan * mergedConfig.conservativePriceRatio,
+    );
+    const conservativeBreakdown = calculateTotalCost({
+      ...baseInput,
+      purchasePriceWan: conservativePrice,
+    });
+    conservative = {
+      key: 'conservative',
+      label: '保守情境（接近開價）',
+      shortLabel: '保守情境',
+      description: `以開價 ${askingPriceWan} 萬的 ${conservativeRatioPct}% 估算，評估最安全資金底線。`,
+      isCalculable: true,
+      uncalculableReason: null,
+      estimatedPurchasePriceWan: conservativePrice,
+      discountRatioFromAsking: mergedConfig.conservativePriceRatio,
+      assumptions: [
+        `以主要開價 ${askingPriceWan} 萬元之 ${conservativeRatioPct}%（約 ${conservativePrice} 萬元）作為保守預估成交價（開價不等於成交價）`,
+        `修繕基準採屋況等級 ${effectiveConditionGrade}、參考坪數 ${referencePing} 坪`,
+      ],
+      breakdown: conservativeBreakdown,
+      totalCostWan: conservativeBreakdown.totalCostWan,
+      budgetUsageRatio: conservativeBreakdown.budgetUsageRatio,
+      alertLevel: conservativeBreakdown.alertLevel,
+    };
+  }
 
   // 2. 合理議價情境（依周邊實價登錄，樣本 < 3 筆不可估算）
   const sampleCount = property.comparableSales.sampleCount;
@@ -545,7 +570,9 @@ export function calculateThreeScenarios(
       purchasePriceWan: reasonablePrice,
     });
     const ratioFromAsking =
-      askingPriceWan > 0 ? Math.round((reasonablePrice / askingPriceWan) * 1000) / 1000 : null;
+      hasAskingPrice
+        ? Math.round((reasonablePrice / askingPriceWan) * 1000) / 1000
+        : null;
 
     reasonable = {
       key: 'reasonable',
@@ -568,32 +595,53 @@ export function calculateThreeScenarios(
   }
 
   // 3. 積極議價情境（假設性壓力測試）
-  const aggressivePrice = roundWan(
-    askingPriceWan * mergedConfig.aggressivePriceRatio,
-  );
-  const aggressiveBreakdown = calculateTotalCost({
-    ...baseInput,
-    purchasePriceWan: aggressivePrice,
-  });
   const aggressiveRatioPct = Math.round(mergedConfig.aggressivePriceRatio * 100);
-  const aggressive: CostScenarioResult = {
-    key: 'aggressive',
-    label: '積極議價情境（假設試算）',
-    shortLabel: '積極議價',
-    description: `假設以開價 ${aggressiveRatioPct}% 成交，僅作議價空間參考。`,
-    isCalculable: true,
-    uncalculableReason: null,
-    estimatedPurchasePriceWan: aggressivePrice,
-    discountRatioFromAsking: mergedConfig.aggressivePriceRatio,
-    assumptions: [
-      `【假設性試算】假設以開價 ${askingPriceWan} 萬元之 ${aggressiveRatioPct}%（約 ${aggressivePrice} 萬元）成交，屬高議價難度情境，非市場保證成交價`,
-      `修繕基準採屋況等級 ${effectiveConditionGrade}、參考坪數 ${referencePing} 坪`,
-    ],
-    breakdown: aggressiveBreakdown,
-    totalCostWan: aggressiveBreakdown.totalCostWan,
-    budgetUsageRatio: aggressiveBreakdown.budgetUsageRatio,
-    alertLevel: aggressiveBreakdown.alertLevel,
-  };
+  let aggressive: CostScenarioResult;
+  if (!hasAskingPrice) {
+    const reasonText =
+      '來源未提供刊登開價，無法進行積極議價情境試算。';
+    aggressive = {
+      key: 'aggressive',
+      label: '積極議價情境（假設試算）',
+      shortLabel: '積極議價',
+      description: '須有公開來源之明確開價才可試算。',
+      isCalculable: false,
+      uncalculableReason: reasonText,
+      estimatedPurchasePriceWan: null,
+      discountRatioFromAsking: null,
+      assumptions: [reasonText],
+      breakdown: null,
+      totalCostWan: null,
+      budgetUsageRatio: null,
+      alertLevel: null,
+    };
+  } else {
+    const aggressivePrice = roundWan(
+      askingPriceWan * mergedConfig.aggressivePriceRatio,
+    );
+    const aggressiveBreakdown = calculateTotalCost({
+      ...baseInput,
+      purchasePriceWan: aggressivePrice,
+    });
+    aggressive = {
+      key: 'aggressive',
+      label: '積極議價情境（假設試算）',
+      shortLabel: '積極議價',
+      description: `假設以開價 ${aggressiveRatioPct}% 成交，僅作議價空間參考。`,
+      isCalculable: true,
+      uncalculableReason: null,
+      estimatedPurchasePriceWan: aggressivePrice,
+      discountRatioFromAsking: mergedConfig.aggressivePriceRatio,
+      assumptions: [
+        `【假設性試算】假設以開價 ${askingPriceWan} 萬元之 ${aggressiveRatioPct}%（約 ${aggressivePrice} 萬元）成交，屬高議價難度情境，非市場保證成交價`,
+        `修繕基準採屋況等級 ${effectiveConditionGrade}、參考坪數 ${referencePing} 坪`,
+      ],
+      breakdown: aggressiveBreakdown,
+      totalCostWan: aggressiveBreakdown.totalCostWan,
+      budgetUsageRatio: aggressiveBreakdown.budgetUsageRatio,
+      alertLevel: aggressiveBreakdown.alertLevel,
+    };
+  }
 
   return {
     conservative,

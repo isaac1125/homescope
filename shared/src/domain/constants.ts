@@ -188,7 +188,9 @@ export const EVIDENCE_TYPE_META: Record<
 
 export const LISTING_STATUS_LABELS: Record<ListingStatus, string> = {
   active_confirmed: '已確認刊登中',
+  search_visible_unverified: '搜尋結果可見，尚未確認是否在售',
   listed_in_search_unverified: '搜尋結果可見，尚未確認是否在售',
+  link_broken: '連結失效',
   page_invalid: '頁面失效',
   delisted: '已下架',
   unknown: '狀態未知',

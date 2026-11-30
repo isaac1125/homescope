@@ -2,17 +2,22 @@
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { usePreviewStore } from '@/stores/preview.store';
+import { useSearchStore } from '@/stores/search.store';
 
 const route = useRoute();
 const previewStore = usePreviewStore();
+const searchStore = useSearchStore();
 
 const navItems = computed(() => [
   { to: '/', label: '條件與試算', icon: 'bi-sliders2' },
   {
     to: '/results',
-    label: '試算預覽',
+    label: '房源搜尋結果',
     icon: 'bi-houses',
-    badge: `${previewStore.stats.passedCount}/${previewStore.stats.totalCount}`,
+    badge:
+      searchStore.lastResponse?.mode === 'live_gemini_grounding'
+        ? `${searchStore.liveStats.passedHardFilterCount}/${searchStore.liveStats.mergedUniqueCount}`
+        : `${previewStore.stats.passedCount}/${previewStore.stats.totalCount}`,
   },
   { to: '/saved', label: '比較與收藏', icon: 'bi-bookmark-heart' },
   { to: '/report', label: 'AI 報告', icon: 'bi-file-earmark-text' },
