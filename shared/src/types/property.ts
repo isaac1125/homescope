@@ -8,7 +8,9 @@ export type EvidenceType =
 
 export type ListingStatus =
   | 'active_confirmed'
+  | 'search_visible_unverified'
   | 'listed_in_search_unverified'
+  | 'link_broken'
   | 'page_invalid'
   | 'delisted'
   | 'unknown';
@@ -39,7 +41,10 @@ export interface PropertySourceSummary {
   originalTitle: string;
   originalUrl: string;
   fetchedAt: string;
+  publishedAt?: string | null;
   sourceListingStatus: ListingStatus;
+  httpStatusCode?: number | null;
+  statusReason?: string | null;
 }
 
 export interface ComparableSalesSummary {
@@ -122,9 +127,9 @@ export interface PropertyRecord {
   addressText: string | null;
   locationPrecision: LocationPrecision;
   askingPriceWan: {
-    min: number;
-    max: number;
-    primary: number;
+    min: number | null;
+    max: number | null;
+    primary: number | null;
     hasDiscrepancy: boolean;
   };
   layout: PropertyLayoutInfo;
@@ -147,4 +152,11 @@ export interface PropertyRecord {
   pros: DecorationEvidenceItem[];
   questionsToVerify: string[];
   lastFetchedAt: string;
+  publishedAt?: string | null;
+  decorationDescriptionRaw?: string | null;
+  conditionDescriptionRaw?: string | null;
+  transportationRaw?: string | null;
+  photos?: string[];
+  missingFields?: string[];
+  dataCompletenessScore?: number;
 }

@@ -10,13 +10,20 @@ import type { PropertyRecord } from '../types/property';
 export function evaluateHardFilters(
   property: PropertyRecord,
   criteria: SearchCriteria,
-  primaryTotalCostWan: number,
+  primaryTotalCostWan: number | null,
 ): HardFilterResult {
   const checks: HardFilterCheckItem[] = [];
 
   // 1. 總預算硬性上限（規則 10、17）
   const budgetMax = criteria.budget.totalBudgetMaxWan;
-  if (primaryTotalCostWan > budgetMax) {
+  if (primaryTotalCostWan === null || !Number.isFinite(primaryTotalCostWan)) {
+    checks.push({
+      rule: 'total_budget',
+      label: '總預算上限',
+      status: 'uncertain',
+      reason: '來源未提供開價，無法試算總成本與確認是否超預算（請檢視原始來源頁確認）。',
+    });
+  } else if (primaryTotalCostWan > budgetMax) {
     const overWan = Math.round((primaryTotalCostWan - budgetMax) * 10) / 10;
     checks.push({
       rule: 'total_budget',

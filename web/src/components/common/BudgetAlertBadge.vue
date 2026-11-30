@@ -4,7 +4,7 @@ import type { BudgetAlertLevel } from '@homescope/shared';
 
 const props = withDefaults(
   defineProps<{
-    level: BudgetAlertLevel;
+    level: BudgetAlertLevel | null;
     usageRatio?: number | null;
     compact?: boolean;
   }>(),
@@ -15,6 +15,13 @@ const props = withDefaults(
 );
 
 const meta = computed(() => {
+  if (props.level === null) {
+    return {
+      label: props.compact ? '缺開價' : '開價未提供・無法試算',
+      cls: 'bg-secondary-subtle text-secondary-emphasis border-secondary-subtle',
+      icon: 'bi-question-circle-fill',
+    };
+  }
   switch (props.level) {
     case 'green':
       return {
@@ -45,7 +52,11 @@ const meta = computed(() => {
 });
 
 const percentText = computed(() => {
-  if (props.usageRatio === null || !Number.isFinite(props.usageRatio)) {
+  if (
+    props.level === null ||
+    props.usageRatio === null ||
+    !Number.isFinite(props.usageRatio)
+  ) {
     return null;
   }
   return `${(props.usageRatio * 100).toFixed(1)}%`;

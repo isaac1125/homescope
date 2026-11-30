@@ -14,6 +14,7 @@ import PropertyCostDrawer from '@/features/results/PropertyCostDrawer.vue';
 import { useCriteriaStore } from '@/stores/criteria.store';
 import { useCostStore } from '@/stores/cost.store';
 import { usePreviewStore } from '@/stores/preview.store';
+import { useSearchStore } from '@/stores/search.store';
 import type {
   ParsedCriteriaProposal,
   ParsedFieldProposal,
@@ -23,6 +24,7 @@ const router = useRouter();
 const criteriaStore = useCriteriaStore();
 const costStore = useCostStore();
 const previewStore = usePreviewStore();
+const searchStore = useSearchStore();
 
 const pendingProposal = ref<ParsedCriteriaProposal | null>(null);
 const showInlinePreview = ref(false);
@@ -56,14 +58,27 @@ function handleResetAll() {
   validationAlertVisible.value = false;
 }
 
-function handleGoToResults() {
+function handleGoToResults(tab: 'live' | 'mock' = 'mock') {
   if (!criteriaStore.validation.valid) {
     validationAlertVisible.value = true;
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
   validationAlertVisible.value = false;
+  searchStore.setActiveTab(tab);
   router.push('/results');
+}
+
+async function handleStartLiveSearch() {
+  if (!criteriaStore.validation.valid) {
+    validationAlertVisible.value = true;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  validationAlertVisible.value = false;
+  searchStore.setActiveTab('live');
+  void searchStore.executeLiveSearch();
+  await router.push('/results');
 }
 </script>
 
@@ -77,7 +92,7 @@ function handleGoToResults() {
           先設定預算與地區，其餘細項按需展開即可
         </p>
       </div>
-      <div class="d-flex align-items-center gap-2">
+      <div class="d-flex flex-wrap align-items-center gap-2">
         <button
           type="button"
           class="btn btn-sm btn-light border text-secondary"
@@ -87,10 +102,25 @@ function handleGoToResults() {
         </button>
         <button
           type="button"
-          class="btn btn-sm btn-primary"
-          @click="handleGoToResults"
+          class="btn btn-sm btn-outline-secondary bg-white"
+          @click="handleGoToResults('mock')"
         >
-          試算預覽（{{ previewStore.stats.passedCount }}/{{ previewStore.stats.totalCount }}）
+          測試假資料（{{ previewStore.stats.passedCount }}/{{ previewStore.stats.totalCount }}）
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-primary fw-semibold"
+          :disabled="searchStore.isSearching"
+          @click="handleStartLiveSearch"
+        >
+          <span
+            v-if="searchStore.isSearching"
+            class="spinner-border spinner-border-sm me-1"
+            role="status"
+            aria-hidden="true"
+          ></span>
+          <i v-else class="bi bi-search me-1"></i>
+          開始搜尋公開房源
         </button>
       </div>
     </div>
@@ -153,10 +183,18 @@ function handleGoToResults() {
               </button>
               <button
                 type="button"
-                class="btn btn-sm btn-primary"
-                @click="handleGoToResults"
+                class="btn btn-sm btn-outline-primary bg-white"
+                @click="handleGoToResults('mock')"
               >
-                完整清單
+                完整測試清單
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-primary"
+                :disabled="searchStore.isSearching"
+                @click="handleStartLiveSearch"
+              >
+                <i class="bi bi-search me-1"></i>開始搜尋公開房源
               </button>
             </div>
           </div>

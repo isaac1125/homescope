@@ -5,7 +5,7 @@ const route = useRoute();
 
 const items = [
   { to: '/', label: '條件與試算', icon: 'bi-sliders2' },
-  { to: '/results', label: '試算預覽', icon: 'bi-houses' },
+  { to: '/results', label: '搜尋結果', icon: 'bi-houses' },
   { to: '/saved', label: '收藏比較', icon: 'bi-bookmark-heart' },
   { to: '/report', label: 'AI 報告', icon: 'bi-file-earmark-text' },
 ];

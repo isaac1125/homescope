@@ -5,12 +5,13 @@
   "description": "HomeScope — AI 自住購屋研究所（Phase 1：互動式條件設定與總成本試算）",
   "workspaces": [
     "shared",
+    "server",
     "web"
   ],
   "scripts": {
     "dev": "npm --workspace=@homescope/web run dev",
-    "build": "npm --workspace=@homescope/shared run build && npm --workspace=@homescope/web run build",
-    "typecheck": "npm --workspace=@homescope/shared run typecheck && npm --workspace=@homescope/web run typecheck",
+    "build": "npm --workspace=@homescope/shared run build && npm --workspace=@homescope/server run build && npm --workspace=@homescope/web run build",
+    "typecheck": "npm --workspace=@homescope/shared run typecheck && npm --workspace=@homescope/server run typecheck && npm --workspace=@homescope/web run typecheck",
     "test": "vitest run",
     "test:watch": "vitest"
   },

@@ -8,10 +8,12 @@ import {
 import { homeScopeRepository } from '@/repositories/local-storage.repo';
 import { useCriteriaStore } from './criteria.store';
 import { useCostStore } from './cost.store';
+import { useSearchStore } from './search.store';
 
 export const usePreviewStore = defineStore('preview', () => {
   const criteriaStore = useCriteriaStore();
   const costStore = useCostStore();
+  const searchStore = useSearchStore();
 
   const mockProperties = ref(homeScopeRepository.getMockProperties());
   const selectedPropertyIdForDrawer = ref<string | null>(null);
@@ -27,10 +29,9 @@ export const usePreviewStore = defineStore('preview', () => {
         criteria,
         mergedOverrides,
       );
-      const primaryTotalCostWan = scenarios.conservative.totalCostWan ?? 0;
-      const primaryAlertLevel = scenarios.conservative.alertLevel ?? 'over_budget';
-      const primaryBudgetUsageRatio =
-        scenarios.conservative.budgetUsageRatio ?? Number.POSITIVE_INFINITY;
+      const primaryTotalCostWan = scenarios.conservative.totalCostWan;
+      const primaryAlertLevel = scenarios.conservative.alertLevel;
+      const primaryBudgetUsageRatio = scenarios.conservative.budgetUsageRatio;
 
       const hardFilter = evaluateHardFilters(
         property,
@@ -71,9 +72,13 @@ export const usePreviewStore = defineStore('preview', () => {
 
   const selectedEvaluation = computed(
     () =>
+      searchStore.liveEvaluations.find(
+        (item) => item.property.propertyId === selectedPropertyIdForDrawer.value,
+      ) ??
       evaluations.value.find(
         (item) => item.property.propertyId === selectedPropertyIdForDrawer.value,
-      ) ?? null,
+      ) ??
+      null,
   );
 
   function openPropertyCostDrawer(propertyId: string) {
