@@ -32,9 +32,9 @@ const buildingTypeOptions: Array<{ value: BuildingType; label: string }> = [
 ];
 
 const floorBandOptions: Array<{ value: FloorBand; label: string }> = [
-  { value: 'low', label: '低樓層（2–4F）' },
-  { value: 'mid', label: '中樓層（5–9F）' },
-  { value: 'high', label: '高樓層（10F+）' },
+  { value: 'low', label: '低樓層' },
+  { value: 'mid', label: '中樓層' },
+  { value: 'high', label: '高樓層' },
 ];
 
 const reqLevels: Array<{ value: RequirementLevel; label: string }> = [
@@ -42,6 +42,18 @@ const reqLevels: Array<{ value: RequirementLevel; label: string }> = [
   { value: 'preferred', label: '優先' },
   { value: 'optional', label: '非必要' },
 ];
+
+const detailSummary = computed(() => {
+  const parts: string[] = [];
+  if (spec.value.maxBuildingAge !== null) {
+    parts.push(`${spec.value.maxBuildingAge}年內`);
+  } else {
+    parts.push('不限屋齡');
+  }
+  if (spec.value.floor.elevatorPolicy === 'required') parts.push('要電梯');
+  if (spec.value.floor.topFloorPolicy === 'exclude') parts.push('不要頂樓');
+  return parts.join('・');
+});
 
 function save() {
   costStore.saveAllDrafts();
@@ -79,180 +91,168 @@ function onElevatorPolicyChange() {
 
 <template>
   <section class="hs-card p-3 p-md-4 mb-3">
-    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
       <div class="d-flex align-items-center gap-2">
         <span class="hs-section-badge">C</span>
-        <div>
-          <h2 class="h6 fw-bold mb-0">房屋與樓層條件</h2>
-          <p class="text-secondary small mb-0">明確區分硬性排除（如完全排除頂樓、必要電梯）與一般偏好</p>
-        </div>
+        <h2 class="h6 fw-bold mb-0">基本房型與房屋條件</h2>
       </div>
     </div>
 
-    <div class="row g-3">
-      <div class="col-12 col-md-6">
-        <label class="form-label fw-semibold small d-block">房型（可複選）</label>
-        <div class="d-flex flex-wrap gap-1">
-          <button
-            v-for="opt in layoutOptions"
-            :key="opt.value"
-            type="button"
-            class="btn btn-sm"
-            :class="
-              spec.layouts.includes(opt.value)
-                ? 'btn-primary'
-                : 'btn-light border text-secondary'
-            "
-            @click="toggleLayout(opt.value)"
-          >
-            {{ opt.label }}
-          </button>
-        </div>
-      </div>
-
-      <div class="col-12 col-md-6">
-        <label class="form-label fw-semibold small d-block">房屋類型（可複選）</label>
-        <div class="d-flex flex-wrap gap-1">
-          <button
-            v-for="opt in buildingTypeOptions"
-            :key="opt.value"
-            type="button"
-            class="btn btn-sm"
-            :class="
-              spec.buildingTypes.includes(opt.value)
-                ? 'btn-primary'
-                : 'btn-light border text-secondary'
-            "
-            @click="toggleBuildingType(opt.value)"
-          >
-            {{ opt.label }}
-          </button>
-        </div>
-      </div>
-
-      <div class="col-6 col-md-4">
-        <label class="form-label fw-semibold small" for="min-ping-input">最低總坪數</label>
-        <div class="input-group input-group-sm">
-          <input
-            id="min-ping-input"
-            v-model.number="spec.minTotalPing"
-            type="number"
-            min="1"
-            step="1"
-            class="form-control"
-            :class="{ 'is-invalid': Boolean(errors['propertySpec.minTotalPing']) }"
-            @input="save"
-          />
-          <span class="input-group-text">坪</span>
-          <div v-if="errors['propertySpec.minTotalPing']" class="invalid-feedback">
-            {{ errors['propertySpec.minTotalPing'] }}
-          </div>
-        </div>
-      </div>
-
-      <div class="col-6 col-md-4">
-        <label class="form-label fw-semibold small" for="max-ping-input">最高總坪數</label>
-        <div class="input-group input-group-sm">
-          <input
-            id="max-ping-input"
-            v-model.number="spec.maxTotalPing"
-            type="number"
-            min="1"
-            step="1"
-            class="form-control"
-            :class="{ 'is-invalid': Boolean(errors['propertySpec.maxTotalPing']) }"
-            @input="save"
-          />
-          <span class="input-group-text">坪</span>
-          <div v-if="errors['propertySpec.maxTotalPing']" class="invalid-feedback">
-            {{ errors['propertySpec.maxTotalPing'] }}
-          </div>
-        </div>
-      </div>
-
-      <div class="col-12 col-md-4">
-        <label class="form-label fw-semibold small" for="max-age-input">屋齡上限</label>
-        <div class="input-group input-group-sm">
-          <input
-            id="max-age-input"
-            v-model.number="spec.maxBuildingAge"
-            type="number"
-            min="0"
-            max="80"
-            class="form-control"
-            :class="{ 'is-invalid': Boolean(errors['propertySpec.maxBuildingAge']) }"
-            @input="save"
-          />
-          <span class="input-group-text">年內</span>
-          <div v-if="errors['propertySpec.maxBuildingAge']" class="invalid-feedback">
-            {{ errors['propertySpec.maxBuildingAge'] }}
-          </div>
-        </div>
-      </div>
-
-      <div class="col-12 col-md-6">
-        <label class="form-label fw-semibold small" for="elevator-select">
-          電梯需求
-          <span
-            v-if="spec.floor.elevatorPolicy === 'required'"
-            class="badge bg-primary-subtle text-primary-emphasis ms-1"
-          >
-            硬性條件
-          </span>
-        </label>
-        <select
-          id="elevator-select"
-          v-model="spec.floor.elevatorPolicy"
-          class="form-select form-select-sm"
-          @change="onElevatorPolicyChange"
-        >
-          <option value="required">必要（無電梯物件將硬性排除）</option>
-          <option value="preferred">優先（有電梯加分）</option>
-          <option value="optional">非必要</option>
-        </select>
-        <div v-if="spec.floor.elevatorPolicy === 'required'" class="form-text text-primary">
-          已啟用必要電梯，無電梯公寓與四、五樓物件將被自動排除。
-        </div>
-      </div>
-
-      <div class="col-12 col-md-6">
-        <label class="form-label fw-semibold small" for="topfloor-select">
-          頂樓接受度
-          <span
-            v-if="spec.floor.topFloorPolicy === 'exclude'"
-            class="badge bg-danger-subtle text-danger-emphasis ms-1"
-          >
-            硬性排除
-          </span>
-        </label>
-        <select
-          id="topfloor-select"
-          v-model="spec.floor.topFloorPolicy"
-          class="form-select form-select-sm"
-          @change="save"
-        >
-          <option value="exclude">完全排除頂樓（硬性過濾，絕不推薦頂樓）</option>
-          <option value="avoid">不希望頂樓（僅於評分扣分）</option>
-          <option value="acceptable">可接受頂樓</option>
-        </select>
-        <div class="form-text">
-          若房源未揭露樓層，系統會標註「未提供（待確認）」而不會臆測為頂樓。
-        </div>
-      </div>
+    <!-- 常用核心：房型選擇 -->
+    <div class="d-flex flex-wrap gap-2">
+      <button
+        v-for="opt in layoutOptions"
+        :key="opt.value"
+        type="button"
+        class="btn btn-sm rounded-pill px-3"
+        :class="
+          spec.layouts.includes(opt.value)
+            ? 'btn-primary fw-semibold'
+            : 'btn-white bg-white border text-secondary'
+        "
+        @click="toggleLayout(opt.value)"
+      >
+        <i v-if="spec.layouts.includes(opt.value)" class="bi bi-check-lg me-1"></i>
+        {{ opt.label }}
+      </button>
     </div>
 
-    <div class="mt-3">
+    <!-- 進階坪數、屋齡、樓層、電梯與頂樓設定（預設收合＋右側摘要） -->
+    <div class="mt-3 pt-3 border-top">
       <button
         type="button"
-        class="btn btn-sm btn-link text-decoration-none px-0 d-inline-flex align-items-center gap-1"
+        class="hs-collapse-trigger"
+        :aria-expanded="showAdvanced"
         @click="showAdvanced = !showAdvanced"
       >
-        <i class="bi" :class="showAdvanced ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
-        <span>{{ showAdvanced ? '收合進階房屋與樓層條件' : '展開進階設定（車位、陽台、採光、一樓與公寓四五樓）' }}</span>
+        <span class="small fw-semibold text-dark">坪數、屋齡與樓層電梯</span>
+        <span class="d-inline-flex align-items-center gap-2 small text-secondary">
+          <span class="text-truncate" style="max-width: 190px">{{ detailSummary }}</span>
+          <i class="bi" :class="showAdvanced ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+        </span>
       </button>
 
-      <div v-if="showAdvanced" class="mt-2 p-3 rounded-3 bg-light border">
+      <div v-if="showAdvanced" class="mt-3 p-3 rounded-3 bg-light border">
         <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label small fw-semibold d-block">房屋類型</label>
+            <div class="d-flex flex-wrap gap-1">
+              <button
+                v-for="opt in buildingTypeOptions"
+                :key="opt.value"
+                type="button"
+                class="btn btn-sm"
+                :class="
+                  spec.buildingTypes.includes(opt.value)
+                    ? 'btn-primary'
+                    : 'btn-white bg-white border text-secondary'
+                "
+                @click="toggleBuildingType(opt.value)"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+          </div>
+
+          <div class="col-6 col-md-4">
+            <label class="form-label small fw-semibold" for="min-ping-input">最低坪數</label>
+            <div class="input-group input-group-sm">
+              <input
+                id="min-ping-input"
+                v-model.number="spec.minTotalPing"
+                type="number"
+                min="1"
+                step="1"
+                class="form-control"
+                :class="{ 'is-invalid': Boolean(errors['propertySpec.minTotalPing']) }"
+                @input="save"
+              />
+              <span class="input-group-text">坪</span>
+              <div v-if="errors['propertySpec.minTotalPing']" class="invalid-feedback">
+                {{ errors['propertySpec.minTotalPing'] }}
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6 col-md-4">
+            <label class="form-label small fw-semibold" for="max-ping-input">最高坪數</label>
+            <div class="input-group input-group-sm">
+              <input
+                id="max-ping-input"
+                v-model.number="spec.maxTotalPing"
+                type="number"
+                min="1"
+                step="1"
+                class="form-control"
+                :class="{ 'is-invalid': Boolean(errors['propertySpec.maxTotalPing']) }"
+                @input="save"
+              />
+              <span class="input-group-text">坪</span>
+              <div v-if="errors['propertySpec.maxTotalPing']" class="invalid-feedback">
+                {{ errors['propertySpec.maxTotalPing'] }}
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-4">
+            <label class="form-label small fw-semibold" for="max-age-input">屋齡上限</label>
+            <div class="input-group input-group-sm">
+              <input
+                id="max-age-input"
+                v-model.number="spec.maxBuildingAge"
+                type="number"
+                min="0"
+                max="80"
+                class="form-control"
+                :class="{ 'is-invalid': Boolean(errors['propertySpec.maxBuildingAge']) }"
+                @input="save"
+              />
+              <span class="input-group-text">年內</span>
+              <div v-if="errors['propertySpec.maxBuildingAge']" class="invalid-feedback">
+                {{ errors['propertySpec.maxBuildingAge'] }}
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold" for="elevator-select">電梯需求</label>
+            <select
+              id="elevator-select"
+              v-model="spec.floor.elevatorPolicy"
+              class="form-select form-select-sm"
+              @change="onElevatorPolicyChange"
+            >
+              <option value="required">必要（無電梯硬性排除）</option>
+              <option value="preferred">優先</option>
+              <option value="optional">非必要</option>
+            </select>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold" for="topfloor-select">頂樓接受度</label>
+            <select
+              id="topfloor-select"
+              v-model="spec.floor.topFloorPolicy"
+              class="form-select form-select-sm"
+              @change="save"
+            >
+              <option value="exclude">完全排除頂樓（硬性）</option>
+              <option value="avoid">不希望頂樓</option>
+              <option value="acceptable">可接受頂樓</option>
+            </select>
+          </div>
+
+          <div class="col-6 col-md-3">
+            <label class="form-label small fw-semibold">一樓</label>
+            <select
+              v-model="spec.floor.groundFloorPolicy"
+              class="form-select form-select-sm"
+              @change="save"
+            >
+              <option value="exclude">排除一樓</option>
+              <option value="acceptable">可接受</option>
+            </select>
+          </div>
           <div class="col-6 col-md-3">
             <label class="form-label small fw-semibold">車位</label>
             <select v-model="spec.parkingRequired" class="form-select form-select-sm" @change="save">
@@ -262,12 +262,6 @@ function onElevatorPolicyChange() {
           <div class="col-6 col-md-3">
             <label class="form-label small fw-semibold">陽台</label>
             <select v-model="spec.balconyRequired" class="form-select form-select-sm" @change="save">
-              <option v-for="l in reqLevels" :key="l.value" :value="l.value">{{ l.label }}</option>
-            </select>
-          </div>
-          <div class="col-6 col-md-3">
-            <label class="form-label small fw-semibold">邊間</label>
-            <select v-model="spec.cornerUnitRequired" class="form-select form-select-sm" @change="save">
               <option v-for="l in reqLevels" :key="l.value" :value="l.value">{{ l.label }}</option>
             </select>
           </div>
@@ -282,8 +276,8 @@ function onElevatorPolicyChange() {
             </select>
           </div>
 
-          <div class="col-12 col-md-6">
-            <label class="form-label small fw-semibold d-block">偏好樓層區間</label>
+          <div class="col-12">
+            <label class="form-label small fw-semibold d-block">偏好樓層</label>
             <div class="d-flex flex-wrap gap-1">
               <button
                 v-for="b in floorBandOptions"
@@ -292,7 +286,7 @@ function onElevatorPolicyChange() {
                 class="btn btn-sm"
                 :class="
                   spec.floor.preferredBands.includes(b.value)
-                    ? 'bg-primary-subtle text-primary-emphasis border-primary-subtle fw-semibold'
+                    ? 'btn-primary'
                     : 'btn-white bg-white border text-secondary'
                 "
                 @click="toggleFloorBand(b.value)"
@@ -302,20 +296,8 @@ function onElevatorPolicyChange() {
             </div>
           </div>
 
-          <div class="col-12 col-md-6">
-            <label class="form-label small fw-semibold">一樓接受度</label>
-            <select
-              v-model="spec.floor.groundFloorPolicy"
-              class="form-select form-select-sm"
-              @change="save"
-            >
-              <option value="exclude">排除一樓</option>
-              <option value="acceptable">可接受一樓</option>
-            </select>
-          </div>
-
           <div class="col-12 d-flex flex-wrap gap-3">
-            <div class="form-check form-switch">
+            <div class="form-check form-switch mb-0">
               <input
                 id="switch-3plus1"
                 v-model="spec.acceptThreePlusOne"
@@ -323,9 +305,9 @@ function onElevatorPolicyChange() {
                 type="checkbox"
                 @change="save"
               />
-              <label class="form-check-label small" for="switch-3plus1">接受 3+1 房彈性隔間</label>
+              <label class="form-check-label small" for="switch-3plus1">接受 3+1 房</label>
             </div>
-            <div class="form-check form-switch">
+            <div class="form-check form-switch mb-0">
               <input
                 id="switch-walkup-45"
                 v-model="spec.floor.acceptFourthFifthWalkup"
@@ -335,7 +317,7 @@ function onElevatorPolicyChange() {
                 @change="save"
               />
               <label class="form-check-label small" for="switch-walkup-45">
-                接受無電梯公寓四、五樓
+                接受無電梯四、五樓
               </label>
             </div>
           </div>

@@ -56,10 +56,11 @@ function handleConfirm() {
 
 <template>
   <div v-if="proposal">
-    <div class="modal-backdrop fade show"></div>
+    <div class="modal-backdrop fade show" style="z-index: 1050"></div>
     <div
       class="modal fade show d-block"
       tabindex="-1"
+      style="z-index: 1055"
       role="dialog"
       aria-modal="true"
       aria-labelledby="nl-confirm-modal-title"

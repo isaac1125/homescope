@@ -3,6 +3,17 @@ export interface TaiwanCityOption {
   districts: string[];
 }
 
+export const POPULAR_CITIES = [
+  '台北市',
+  '新北市',
+  '桃園市',
+  '新竹市',
+  '新竹縣',
+  '台中市',
+  '台南市',
+  '高雄市',
+] as const;
+
 export const TAIWAN_REGIONS: TaiwanCityOption[] = [
   {
     city: '台北市',
@@ -113,6 +124,23 @@ export const TAIWAN_REGIONS: TaiwanCityOption[] = [
   },
 ];
 
+export const REGION_SEP = '・';
+
+export interface SelectedRegionItem {
+  key: string;
+  city: string;
+  district: string;
+  label: string;
+}
+
+export function buildDistrictKey(city: string, district: string): string {
+  return `${city}${REGION_SEP}${district}`;
+}
+
+export function getDistrictsForCity(city: string): string[] {
+  return TAIWAN_REGIONS.find((r) => r.city === city)?.districts ?? [];
+}
+
 export function getDistrictsByCities(selectedCities: string[]): Array<{
   city: string;
   district: string;
@@ -126,4 +154,67 @@ export function getDistrictsByCities(selectedCities: string[]): Array<{
     }
   }
   return result;
+}
+
+/**
+ * 將儲存於 criteria.location.districts 的項目（支援舊格式「板橋區」與完整格式「新北市・板橋區」）
+ * 解析為具備明確縣市與行政區的顯示清單。
+ */
+export function resolveSelectedRegions(
+  cities: string[],
+  districts: string[],
+): SelectedRegionItem[] {
+  const seen = new Set<string>();
+  const items: SelectedRegionItem[] = [];
+
+  for (const raw of districts) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+
+    if (trimmed.includes(REGION_SEP)) {
+      const [city, district] = trimmed.split(REGION_SEP);
+      if (city && district) {
+        const key = buildDistrictKey(city, district);
+        if (!seen.has(key)) {
+          seen.add(key);
+          items.push({ key, city, district, label: key });
+        }
+      }
+      continue;
+    }
+
+    // 相容不含縣市前綴的行政區（優先比對已選縣市，否則比對全台清單）
+    const matchedInSelected = TAIWAN_REGIONS.find(
+      (r) => cities.includes(r.city) && r.districts.includes(trimmed),
+    );
+    const matchedAny =
+      matchedInSelected ??
+      TAIWAN_REGIONS.find((r) => r.districts.includes(trimmed));
+
+    if (matchedAny) {
+      const key = buildDistrictKey(matchedAny.city, trimmed);
+      if (!seen.has(key)) {
+        seen.add(key);
+        items.push({
+          key,
+          city: matchedAny.city,
+          district: trimmed,
+          label: key,
+        });
+      }
+    }
+  }
+
+  return items;
+}
+
+export function countSelectedDistrictsByCity(
+  cities: string[],
+  districts: string[],
+): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const item of resolveSelectedRegions(cities, districts)) {
+    counts[item.city] = (counts[item.city] ?? 0) + 1;
+  }
+  return counts;
 }

@@ -22,32 +22,25 @@ const displayedEvaluations = computed(() => {
 
 <template>
   <div class="container-xl py-3 py-md-4 hs-main-container">
-    <div class="hs-hero-banner p-3 p-md-4 mb-4">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="hs-card p-3 p-md-4 mb-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-          <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle mb-2">
-            Phase 1 假資料試算預覽（非真實刊登）
-          </span>
-          <h1 class="h4 fw-bold text-dark mb-1">邊界測試房源即時試算清單</h1>
+          <h1 class="h5 fw-bold text-dark mb-1">測試房源即時試算清單</h1>
           <p class="small text-secondary mb-0">
-            目前條件：總預算上限
-            <strong>{{ criteriaStore.criteria.budget.totalBudgetMaxWan.toLocaleString() }} 萬元</strong>
-            ・目標屋況 <strong>{{ criteriaStore.criteria.conditionSpec.primaryGrade }} 級</strong>
-            ・頂樓政策
-            <strong>
-              {{
-                criteriaStore.criteria.propertySpec.floor.topFloorPolicy === 'exclude'
-                  ? '完全排除頂樓'
-                  : criteriaStore.criteria.propertySpec.floor.topFloorPolicy === 'avoid'
-                    ? '不希望頂樓'
-                    : '可接受頂樓'
-              }}
-            </strong>
+            總預算上限
+            <strong>{{ criteriaStore.criteria.budget.totalBudgetMaxWan.toLocaleString() }} 萬</strong>
+            ・{{ criteriaStore.criteria.conditionSpec.primaryGrade }} 級屋況・{{
+              criteriaStore.criteria.propertySpec.floor.topFloorPolicy === 'exclude'
+                ? '完全排除頂樓'
+                : criteriaStore.criteria.propertySpec.floor.topFloorPolicy === 'avoid'
+                  ? '不希望頂樓'
+                  : '可接受頂樓'
+            }}（Phase 1 測試假資料）
           </p>
         </div>
 
         <RouterLink to="/" class="btn btn-outline-primary btn-sm bg-white">
-          <i class="bi bi-sliders2 me-1"></i>返回調整條件與總成本
+          <i class="bi bi-sliders2 me-1"></i>返回調整條件
         </RouterLink>
       </div>
     </div>

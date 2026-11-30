@@ -37,12 +37,13 @@ function resetThisProperty() {
   <div v-if="evaluation && conservativeBreakdown">
     <div
       class="offcanvas-backdrop fade show"
+      style="z-index: 1040"
       @click="previewStore.closePropertyCostDrawer()"
     ></div>
     <div
       class="offcanvas offcanvas-end show bg-white"
       tabindex="-1"
-      style="visibility: visible; width: min(460px, 100vw)"
+      style="visibility: visible; width: min(460px, 100vw); z-index: 1045"
       aria-labelledby="property-cost-drawer-title"
     >
       <div class="offcanvas-header border-bottom">
@@ -108,7 +109,7 @@ function resetThisProperty() {
               <input
                 type="number"
                 min="0"
-                step="0.5"
+                step="0.1"
                 class="form-control form-control-sm text-end"
                 :value="item.amountWan"
                 :disabled="!item.included"

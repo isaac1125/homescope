@@ -10,6 +10,15 @@ const showAdvanced = ref(false);
 const budget = computed(() => criteriaStore.criteria.budget);
 const errors = computed(() => criteriaStore.validation.errors);
 
+const advancedSummary = computed(() => {
+  const items: string[] = [];
+  if (budget.value.includeRenovation) items.push('含裝修');
+  if (budget.value.includeFurnitureAppliances) items.push('家具');
+  if (budget.value.includeEmergencyReserve) items.push('預備金');
+  items.push(budget.value.useLoan ? `貸 ${budget.value.loanRatioPercent}%` : '現金');
+  return items.join('・');
+});
+
 function onFieldChange() {
   costStore.saveAllDrafts();
 }
@@ -25,25 +34,18 @@ function togglePriceMode(mode: 'auto' | 'manual') {
 
 <template>
   <section class="hs-card p-3 p-md-4 mb-3">
-    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
       <div class="d-flex align-items-center gap-2">
         <span class="hs-section-badge">A</span>
-        <div>
-          <h2 class="h6 fw-bold mb-0">預算與貸款設定</h2>
-          <p class="text-secondary small mb-0">
-            以「總購屋預算（含稅費、修繕與預備金）」為硬性上限，避免只看開價而低估總支出
-          </p>
-        </div>
+        <h2 class="h6 fw-bold mb-0">總購屋預算</h2>
       </div>
-      <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">
-        硬性門檻
-      </span>
+      <span class="small text-secondary">含稅費、修繕與預備金</span>
     </div>
 
     <div class="row g-3">
       <div class="col-12 col-sm-6">
         <label for="total-budget-input" class="form-label fw-semibold small">
-          總購屋預算上限 <span class="text-danger">*</span>
+          總預算上限 <span class="text-danger">*</span>
         </label>
         <div class="input-group">
           <input
@@ -52,7 +54,7 @@ function togglePriceMode(mode: 'auto' | 'manual') {
             type="number"
             min="100"
             step="50"
-            class="form-control"
+            class="form-control fw-semibold"
             :class="{ 'is-invalid': Boolean(errors['budget.totalBudgetMaxWan']) }"
             @input="onFieldChange"
           />
@@ -61,13 +63,12 @@ function togglePriceMode(mode: 'auto' | 'manual') {
             {{ errors['budget.totalBudgetMaxWan'] }}
           </div>
         </div>
-        <div class="form-text">包含房屋成交價、稅費、仲介費、裝修及預備金之最高可負擔總額</div>
       </div>
 
       <div class="col-12 col-sm-6">
         <div class="d-flex justify-content-between align-items-center mb-1">
           <label for="purchase-price-input" class="form-label fw-semibold small mb-0">
-            建議房屋成交價上限
+            建議成交價上限
           </label>
           <div class="btn-group btn-group-sm" role="group" aria-label="成交價上限模式">
             <button
@@ -92,7 +93,7 @@ function togglePriceMode(mode: 'auto' | 'manual') {
               "
               @click="togglePriceMode('manual')"
             >
-              手動指定
+              手動
             </button>
           </div>
         </div>
@@ -123,84 +124,78 @@ function togglePriceMode(mode: 'auto' | 'manual') {
             {{ errors['budget.purchasePriceMaxWan'] }}
           </div>
         </div>
-        <div class="form-text">
-          {{
-            budget.purchasePriceMode === 'auto'
-              ? '依右側各項附帶成本與屋況等級自動反推，保證回代不超總預算'
-              : '手動設定試算基準成交價（不可大於總購屋預算）'
-          }}
-        </div>
       </div>
     </div>
 
     <div class="mt-3 pt-3 border-top">
-      <div class="small fw-semibold text-secondary mb-2">總預算納入項目</div>
-      <div class="row g-2">
-        <div class="col-6 col-md-3">
-          <div class="form-check form-switch">
-            <input
-              id="switch-renovation"
-              v-model="budget.includeRenovation"
-              class="form-check-input"
-              type="checkbox"
-              @change="onFieldChange"
-            />
-            <label class="form-check-label small" for="switch-renovation">含裝修修繕</label>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="form-check form-switch">
-            <input
-              id="switch-furniture"
-              v-model="budget.includeFurnitureAppliances"
-              class="form-check-input"
-              type="checkbox"
-              @change="onFieldChange"
-            />
-            <label class="form-check-label small" for="switch-furniture">含家具家電</label>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="form-check form-switch">
-            <input
-              id="switch-reserve"
-              v-model="budget.includeEmergencyReserve"
-              class="form-check-input"
-              type="checkbox"
-              @change="onFieldChange"
-            />
-            <label class="form-check-label small" for="switch-reserve">含緊急預備金</label>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="form-check form-switch">
-            <input
-              id="switch-loan"
-              v-model="budget.useLoan"
-              class="form-check-input"
-              type="checkbox"
-              @change="onFieldChange"
-            />
-            <label class="form-check-label small" for="switch-loan">使用房貸</label>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="mt-3">
       <button
         type="button"
-        class="btn btn-sm btn-link text-decoration-none px-0 d-inline-flex align-items-center gap-1"
+        class="hs-collapse-trigger"
+        :aria-expanded="showAdvanced"
         @click="showAdvanced = !showAdvanced"
       >
-        <i class="bi" :class="showAdvanced ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
-        <span>{{ showAdvanced ? '收合進階貸款設定' : '展開進階設定（自備款、成數、年限利率）' }}</span>
+        <span class="small fw-semibold text-dark text-nowrap">預算細項與貸款</span>
+        <span class="d-inline-flex align-items-center gap-2 small text-secondary">
+          <span class="text-truncate" style="max-width: 190px">{{ advancedSummary }}</span>
+          <i class="bi" :class="showAdvanced ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+        </span>
       </button>
 
-      <div v-if="showAdvanced" class="mt-2 p-3 rounded-3 bg-light border">
+      <div v-if="showAdvanced" class="mt-3 p-3 rounded-3 bg-light border">
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-3">
+            <div class="form-check form-switch">
+              <input
+                id="switch-renovation"
+                v-model="budget.includeRenovation"
+                class="form-check-input"
+                type="checkbox"
+                @change="onFieldChange"
+              />
+              <label class="form-check-label small" for="switch-renovation">含裝修修繕</label>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="form-check form-switch">
+              <input
+                id="switch-furniture"
+                v-model="budget.includeFurnitureAppliances"
+                class="form-check-input"
+                type="checkbox"
+                @change="onFieldChange"
+              />
+              <label class="form-check-label small" for="switch-furniture">含家具家電</label>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="form-check form-switch">
+              <input
+                id="switch-reserve"
+                v-model="budget.includeEmergencyReserve"
+                class="form-check-input"
+                type="checkbox"
+                @change="onFieldChange"
+              />
+              <label class="form-check-label small" for="switch-reserve">含緊急預備金</label>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="form-check form-switch">
+              <input
+                id="switch-loan"
+                v-model="budget.useLoan"
+                class="form-check-input"
+                type="checkbox"
+                @change="onFieldChange"
+              />
+              <label class="form-check-label small" for="switch-loan">使用房貸</label>
+            </div>
+          </div>
+        </div>
+
         <div class="row g-3">
           <div class="col-6 col-md-3">
-            <label class="form-label small fw-semibold" for="down-payment-input">預計自備款</label>
+            <label class="form-label small fw-semibold" for="down-payment-input">自備款</label>
             <div class="input-group input-group-sm">
               <input
                 id="down-payment-input"
@@ -243,7 +238,7 @@ function togglePriceMode(mode: 'auto' | 'manual') {
           </div>
 
           <div class="col-6 col-md-3">
-            <label class="form-label small fw-semibold" for="loan-years-input">貸款年限</label>
+            <label class="form-label small fw-semibold" for="loan-years-input">年限</label>
             <div class="input-group input-group-sm">
               <input
                 id="loan-years-input"
@@ -265,7 +260,7 @@ function togglePriceMode(mode: 'auto' | 'manual') {
           </div>
 
           <div class="col-6 col-md-3">
-            <label class="form-label small fw-semibold" for="loan-rate-input">預估年利率</label>
+            <label class="form-label small fw-semibold" for="loan-rate-input">利率</label>
             <div class="input-group input-group-sm">
               <input
                 id="loan-rate-input"
@@ -287,7 +282,7 @@ function togglePriceMode(mode: 'auto' | 'manual') {
           </div>
 
           <div class="col-12">
-            <div class="form-check form-switch">
+            <div class="form-check form-switch mb-0">
               <input
                 id="switch-loan-interest"
                 v-model="budget.includeLoanInterest"
@@ -297,7 +292,7 @@ function togglePriceMode(mode: 'auto' | 'manual') {
                 @change="onFieldChange"
               />
               <label class="form-check-label small" for="switch-loan-interest">
-                將 {{ budget.loanYears }} 年期房貸總利息併入總購屋預算檢核（預設關閉，僅作為參考揭露）
+                將 {{ budget.loanYears }} 年期房貸總利息計入總預算檢核
               </label>
             </div>
           </div>

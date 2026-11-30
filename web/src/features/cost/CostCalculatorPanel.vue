@@ -5,6 +5,15 @@ import BudgetAlertBadge from '@/components/common/BudgetAlertBadge.vue';
 import { useCostStore } from '@/stores/cost.store';
 import { useCriteriaStore } from '@/stores/criteria.store';
 
+withDefaults(
+  defineProps<{
+    embedded?: boolean;
+  }>(),
+  {
+    embedded: false,
+  },
+);
+
 const costStore = useCostStore();
 const criteriaStore = useCriteriaStore();
 
@@ -18,9 +27,9 @@ const categoryMeta: Array<{
   label: string;
   subtotal: () => number;
 }> = [
-  { key: 'house', label: 'A. 房屋與稅費', subtotal: () => breakdown.value.houseSubtotalWan },
-  { key: 'renovation', label: 'B. 修繕工程', subtotal: () => breakdown.value.renovationSubtotalWan },
-  { key: 'other', label: 'C. 家具與預備金', subtotal: () => breakdown.value.otherSubtotalWan },
+  { key: 'house', label: 'A. 房屋稅費', subtotal: () => breakdown.value.houseSubtotalWan },
+  { key: 'renovation', label: 'B. 修繕', subtotal: () => breakdown.value.renovationSubtotalWan },
+  { key: 'other', label: 'C. 家具預備金', subtotal: () => breakdown.value.otherSubtotalWan },
 ];
 
 const filteredItems = computed(() =>
@@ -72,15 +81,15 @@ function handleOverrideInput(key: OverridableCostItemKey, event: Event) {
 </script>
 
 <template>
-  <aside class="hs-card p-3 p-md-4">
-    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+  <aside :class="embedded ? '' : 'hs-card p-3 p-md-4'">
+    <div v-if="!embedded" class="d-flex align-items-center justify-content-between gap-2 mb-3">
       <div>
         <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
           <i class="bi bi-calculator text-primary"></i>
-          <span>購屋總成本即時試算</span>
+          <span>總成本試算</span>
         </h2>
         <div class="small text-secondary">
-          參考坪數 {{ costStore.referencePing }} 坪・目標屋況 {{ criteriaStore.criteria.conditionSpec.primaryGrade }} 級
+          {{ costStore.referencePing }} 坪・{{ criteriaStore.criteria.conditionSpec.primaryGrade }} 級屋況
         </div>
       </div>
       <BudgetAlertBadge
@@ -101,7 +110,7 @@ function handleOverrideInput(key: OverridableCostItemKey, event: Event) {
           </div>
         </div>
         <div class="col-5 text-end">
-          <div class="small text-secondary">總預算上限</div>
+          <div class="small text-secondary">預算上限</div>
           <div class="fw-bold text-primary">
             {{ breakdown.totalBudgetMaxWan.toLocaleString() }} 萬
           </div>
@@ -118,7 +127,7 @@ function handleOverrideInput(key: OverridableCostItemKey, event: Event) {
         </div>
       </div>
 
-      <div class="progress mt-2 bg-white border" style="height: 10px">
+      <div class="progress mt-2 bg-white border" style="height: 8px">
         <div
           class="progress-bar"
           :class="progressBarClass"
@@ -130,18 +139,16 @@ function handleOverrideInput(key: OverridableCostItemKey, event: Event) {
         ></div>
       </div>
 
-      <div class="d-flex justify-content-between small text-secondary mt-1" style="font-size: 0.74rem">
+      <div class="d-flex justify-content-between small text-secondary mt-1" style="font-size: 0.72rem">
         <span>0%</span>
-        <span>85% 綠／黃</span>
-        <span>95% 黃／紅</span>
-        <span>100% 上限</span>
+        <span>85% 綠/黃</span>
+        <span>95% 黃/紅</span>
+        <span>100%</span>
       </div>
     </div>
 
-    <!-- 預算警示燈號說明 -->
     <div class="alert border py-2 px-3 small mb-3" :class="alertBoxClass">
-      <div class="fw-semibold">{{ breakdown.alertLabel }}</div>
-      <div>{{ breakdown.alertDescription }}</div>
+      <span class="fw-semibold">{{ breakdown.alertLabel }}</span>：{{ breakdown.alertDescription }}
     </div>
 
     <!-- 反推成交價與房貸摘要 -->
@@ -149,31 +156,21 @@ function handleOverrideInput(key: OverridableCostItemKey, event: Event) {
       <div class="col-6">
         <div class="p-2 rounded-3 bg-light border h-100">
           <div class="small text-secondary">建議成交價上限</div>
-          <div class="fw-bold text-primary fs-6">
-            {{ costStore.recommendedPurchasePriceMaxWan.toLocaleString() }} 萬元
-          </div>
-          <div class="text-secondary" style="font-size: 0.72rem">
-            含稅費修繕後不超總預算
+          <div class="fw-bold text-primary">
+            {{ costStore.recommendedPurchasePriceMaxWan.toLocaleString() }} 萬
           </div>
         </div>
       </div>
       <div class="col-6">
         <div class="p-2 rounded-3 bg-light border h-100">
           <div class="small text-secondary">
-            {{ criteriaStore.criteria.budget.useLoan ? '預估房貸月付金' : '貸款方式' }}
+            {{ criteriaStore.criteria.budget.useLoan ? '預估房貸月付' : '付款方式' }}
           </div>
-          <div class="fw-bold text-dark fs-6">
+          <div class="fw-bold text-dark">
             {{
               criteriaStore.criteria.budget.useLoan
-                ? `${breakdown.monthlyMortgagePaymentWan.toFixed(2)} 萬元/月`
+                ? `${breakdown.monthlyMortgagePaymentWan.toFixed(2)} 萬/月`
                 : '全額現金'
-            }}
-          </div>
-          <div class="text-secondary" style="font-size: 0.72rem">
-            {{
-              criteriaStore.criteria.budget.useLoan
-                ? `${criteriaStore.criteria.budget.loanYears} 年總息約 ${breakdown.totalLoanInterestWan} 萬`
-                : '無房貸設定費與利息'
             }}
           </div>
         </div>
@@ -182,14 +179,14 @@ function handleOverrideInput(key: OverridableCostItemKey, event: Event) {
 
     <!-- 三大分類頁籤 -->
     <div class="d-flex justify-content-between align-items-center mb-2">
-      <span class="small fw-semibold text-dark">明細檢視與手動微調（萬元）</span>
+      <span class="small fw-semibold text-dark">各細項微調（萬元）</span>
       <button
         v-if="costStore.overriddenKeys.length > 0"
         type="button"
         class="btn btn-sm btn-link text-decoration-none p-0 small"
         @click="costStore.resetAllGlobalOverrides()"
       >
-        還原全部預設（{{ costStore.overriddenKeys.length }}）
+        還原預設（{{ costStore.overriddenKeys.length }}）
       </button>
     </div>
 
@@ -202,7 +199,7 @@ function handleOverrideInput(key: OverridableCostItemKey, event: Event) {
           @click="activeCategory = cat.key"
         >
           <div>{{ cat.label }}</div>
-          <div class="fw-bold" style="font-size: 0.78rem">
+          <div class="fw-bold" style="font-size: 0.76rem">
             {{ cat.subtotal().toLocaleString() }} 萬
           </div>
         </button>
@@ -236,17 +233,17 @@ function handleOverrideInput(key: OverridableCostItemKey, event: Event) {
                 未計入
               </span>
             </div>
-            <div class="text-secondary" style="font-size: 0.73rem">
+            <div class="text-secondary" style="font-size: 0.72rem">
               {{ item.formulaDescription }}
             </div>
           </div>
 
-          <div class="d-flex align-items-center gap-1" style="width: 118px">
+          <div class="d-flex align-items-center gap-1" style="width: 114px">
             <input
               v-if="item.key !== 'purchasePrice'"
               type="number"
               min="0"
-              step="0.5"
+              step="0.1"
               class="form-control form-control-sm text-end"
               :value="item.isOverridden ? costStore.globalOverrides[item.key] : item.defaultAmountWan"
               :disabled="!item.included"
@@ -264,16 +261,16 @@ function handleOverrideInput(key: OverridableCostItemKey, event: Event) {
           <button
             type="button"
             class="btn btn-link btn-sm p-0 text-decoration-none"
-            style="font-size: 0.74rem"
+            style="font-size: 0.72rem"
             @click="costStore.resetGlobalOverride(item.key)"
           >
-            還原系統預設（{{ item.defaultAmountWan }} 萬）
+            還原預設（{{ item.defaultAmountWan }} 萬）
           </button>
         </div>
       </div>
     </div>
 
-    <!-- 計算假設說明（規則 15） -->
+    <!-- 計算假設說明 -->
     <div class="border-top pt-2">
       <button
         type="button"
@@ -281,7 +278,7 @@ function handleOverrideInput(key: OverridableCostItemKey, event: Event) {
         @click="showAssumptions = !showAssumptions"
       >
         <i class="bi" :class="showAssumptions ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
-        <span>查看完整成本假設與計算依據（{{ breakdown.allAssumptions.length }} 項）</span>
+        <span>查看成本計算假設（{{ breakdown.allAssumptions.length }} 項）</span>
       </button>
 
       <ul v-if="showAssumptions" class="small text-secondary mt-2 mb-0 ps-3">
