@@ -1,0 +1,21 @@
+{
+  "name": "homescope",
+  "private": true,
+  "version": "0.1.0",
+  "description": "HomeScope — AI 自住購屋研究所（Phase 1：互動式條件設定與總成本試算）",
+  "workspaces": [
+    "shared",
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm --workspace=@homescope/web run dev",
+    "build": "npm --workspace=@homescope/shared run build && npm --workspace=@homescope/web run build",
+    "typecheck": "npm --workspace=@homescope/shared run typecheck && npm --workspace=@homescope/web run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.7"
+  }
+}

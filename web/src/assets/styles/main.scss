@@ -1,0 +1,128 @@
+// Bright & Airy Light-First 主題變數覆寫（精簡 CSS 原則）
+$primary: #0369a1;
+$secondary: #64748b;
+$info: #0284c7;
+$success: #16a34a;
+$warning: #d97706;
+$danger: #dc2626;
+$body-bg: #f8fafc;
+$body-color: #1e293b;
+$border-color: #e2e8f0;
+$card-bg: #ffffff;
+$card-border-color: #e2e8f0;
+$card-border-radius: 0.875rem;
+$input-bg: #ffffff;
+$input-border-color: #cbd5e1;
+$input-focus-border-color: #38bdf8;
+$accordion-bg: #ffffff;
+$accordion-active-bg: #f0f9ff;
+$accordion-active-color: #0369a1;
+$font-family-sans-serif: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, -apple-system, sans-serif;
+
+@import 'bootstrap/scss/bootstrap';
+
+:root {
+  --hs-surface: #ffffff;
+  --hs-canvas: #f8fafc;
+  --hs-sky-soft: #f0f9ff;
+  --hs-sky-border: #bae6fd;
+  --hs-border: #e2e8f0;
+}
+
+body {
+  background-color: var(--hs-canvas);
+  color: #1e293b;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hs-card {
+  background-color: var(--hs-surface);
+  border: 1px solid var(--hs-border);
+  border-radius: 0.875rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.hs-section-badge {
+  width: 1.65rem;
+  height: 1.65rem;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.45rem;
+  background-color: #e0f2fe;
+  color: #0369a1;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+// 可收合區塊標頭按鈕（乾淨無雜訊、觸控區域友善）
+.hs-collapse-trigger {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: inherit;
+  cursor: pointer;
+}
+
+// 行政區選擇高對比格狀按鈕
+.hs-district-btn {
+  min-height: 38px;
+  font-size: 0.85rem;
+  border-radius: 0.5rem;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #334155;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+
+  &:hover {
+    border-color: #38bdf8;
+    background-color: #f0f9ff;
+    color: #0369a1;
+  }
+
+  &.is-selected {
+    background-color: #0369a1;
+    border-color: #0369a1;
+    color: #ffffff;
+    font-weight: 600;
+  }
+}
+
+@media (min-width: 992px) {
+  .hs-sticky-panel {
+    position: sticky;
+    top: 4.75rem;
+  }
+}
+
+.hs-mobile-bottom-nav {
+  background-color: #ffffff;
+  border-top: 1px solid var(--hs-border);
+  box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.05);
+  z-index: 1030;
+}
+
+// 手機版底部精簡總成本摘要條（位於底部導覽列正上方）
+.hs-mobile-cost-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 58px;
+  z-index: 1025;
+  background-color: #ffffff;
+  border-top: 1px solid #bae6fd;
+  box-shadow: 0 -4px 14px rgba(2, 132, 199, 0.08);
+}
+
+@media (max-width: 991.98px) {
+  .hs-main-container {
+    padding-bottom: 9.5rem;
+  }
+}
